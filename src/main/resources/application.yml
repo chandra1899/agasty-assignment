@@ -1,0 +1,117 @@
+spring:
+  application:
+    name: document-qa-assistant
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/rag_db
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 20000
+      idle-timeout: 300000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          batch_size: 20
+          fetch_size: 50
+        format_sql: true
+    show-sql: false
+
+  flyway:
+    baseline-on-migrate: true
+    enabled: true
+    schemas: public
+
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      embedding:
+        model: text-embedding-3-small
+      chat:
+        model: gpt-4-turbo
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:}
+      chat:
+        model: claude-3-opus-20240229
+
+  task:
+    execution:
+      pool:
+        core-size: 2
+        max-size: 5
+        queue-capacity: 100
+        thread-name-prefix: rag-async-
+      shutdown:
+        await-termination: true
+        await-termination-period: 60s
+
+server:
+  port: 8080
+  servlet:
+    context-path: /
+  compression:
+    enabled: true
+    min-response-size: 1024
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+logging:
+  level:
+    root: INFO
+    com.rag: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.ai: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+  file:
+    name: logs/application.log
+    max-size: 10MB
+    max-history: 10
+
+app:
+  document:
+    max-file-size-mb: 20
+    chunk-size-tokens: 512
+    chunk-overlap-tokens: 50
+    supported-formats: PDF,DOCX,TXT,MARKDOWN
+
+  embedding:
+    batch-size: 10
+    dimension: 1536
+    cost-per-1k-tokens: 0.02
+
+  retrieval:
+    top-k: 5
+    similarity-threshold: 0.6
+    index-type: ivfflat
+
+  conversation:
+    max-history-turns: 6
+    token-budget: 8000
+
+  llm:
+    provider: openai
+    request-timeout-seconds: 60
+    max-retries: 3
+    retry-backoff-ms: 1000
