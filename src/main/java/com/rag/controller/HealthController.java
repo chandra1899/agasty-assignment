@@ -1,5 +1,8 @@
 package com.rag.controller;
 
+import com.rag.dto.ApiResponse;
+import org.slf4j.MDC;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -12,11 +15,14 @@ import java.util.Map;
 public class HealthController {
 
     @GetMapping("/health")
-    public Map<String, Object> health() {
-        Map<String, Object> response = new HashMap<>();
-        response.put("status", "UP");
-        response.put("service", "Document Q&A Assistant");
-        response.put("version", "1.0.0");
-        return response;
+    public ResponseEntity<ApiResponse<Map<String, String>>> health() {
+        String correlationId = MDC.get("correlationId");
+
+        Map<String, String> healthData = new HashMap<>();
+        healthData.put("status", "UP");
+        healthData.put("service", "Document Q&A Assistant");
+        healthData.put("version", "1.0.0");
+
+        return ResponseEntity.ok(ApiResponse.success(healthData, correlationId));
     }
 }

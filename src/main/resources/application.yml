@@ -57,9 +57,17 @@ server:
   port: 8080
   servlet:
     context-path: /
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
   compression:
     enabled: true
     min-response-size: 1024
+  error:
+    include-message: always
+    include-binding-errors: always
+    include-stacktrace: on_param
+    include-exception: false
 
 management:
   endpoints:
@@ -83,7 +91,8 @@ logging:
     org.hibernate.SQL: DEBUG
     org.hibernate.type.descriptor.sql.BasicBinder: TRACE
   pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%X{correlationId}] - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%X{correlationId}] [%thread] %-5level %logger{36} - %msg%n"
   file:
     name: logs/application.log
     max-size: 10MB
