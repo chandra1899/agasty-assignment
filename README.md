@@ -91,16 +91,39 @@ Main configuration in `src/main/resources/application.yml`. Covers:
 
 ## API Endpoints
 
-*(To be implemented)*
+### Document Management
 
 - `POST /api/v1/documents` - Upload a document
-- `GET /api/v1/documents` - List documents
-- `GET /api/v1/documents/{id}` - Document details
-- `DELETE /api/v1/documents/{id}` - Delete document
+  - Returns: `202 ACCEPTED` with document ID and PROCESSING status
+  - Async ingestion pipeline starts immediately
+  
+- `GET /api/v1/documents?page=0&size=10` - List documents (paginated)
+  
+- `GET /api/v1/documents/{id}` - Document details with chunk count
+  
+- `DELETE /api/v1/documents/{id}` - Delete document (cascades to chunks)
+
+### Chat & Conversations
+
 - `POST /api/v1/chat` - Ask a question (non-streaming)
-- `POST /api/v1/chat/stream` - Ask a question (streaming SSE)
-- `GET /api/v1/conversations/{id}` - Get conversation history
+  - Request: `{ "question": "...", "conversationId": "...", "category": "..." }`
+  - Returns: Answer with sources, metrics (latency, tokens, cost)
+  - Creates new conversation if conversationId omitted
+  
+- `GET /api/v1/chat/conversations/{conversationId}` - Get full conversation history
+  - Returns: All messages with timestamps
+  
+- `DELETE /api/v1/chat/conversations/{conversationId}` - Delete conversation
+
+### System
+
 - `GET /actuator/health` - Health check
+- `GET /api/v1/health` - Simple health endpoint
+
+### Headers
+
+All endpoints require:
+- `X-Tenant-Id` - Tenant identifier for multi-tenancy isolation
 
 ## Architecture
 
@@ -113,15 +136,30 @@ Main configuration in `src/main/resources/application.yml`. Covers:
 5. **Persistence** → Store chunks + embeddings in single transaction
 6. **Status Update** → Mark as READY or FAILED
 
-### Retrieval Pipeline
+### Retrieval & Chat Pipeline
+
+**Chat Request Flow:**
 
 1. **Query Embedding** → Generate embedding for user question
-2. **Vector Search** → Find top-K chunks by cosine similarity
-3. **Filtering** → Apply threshold and metadata filters at DB level
-4. **Grounding** → If no chunk clears threshold, return "not found"
-5. **Prompt Assembly** → Build prompt from context + history
-6. **LLM Call** → Call model with grounded context
-7. **Response** → Return answer with source citations
+2. **Vector Search** → Find top-K chunks by cosine similarity (DB-level filtering)
+3. **Threshold Check** → Apply similarity threshold at DB level
+4. **Grounding Gate** → If no chunk clears threshold, return refusal WITHOUT LLM call
+5. **Conversation Context** → Load last N turns (capped by token budget)
+6. **Prompt Assembly** → Build system + user prompt with grounded context
+7. **LLM Call** → Call model with context-only instructions
+8. **Source Persistence** → Save message + citations to database
+9. **Response** → Return answer with:
+   - Top sources (document, page, snippet, similarity score)
+   - Metrics (retrieval latency, model latency, token counts, cost)
+   - Conversation ID for follow-ups
+
+**Key Design Decisions:**
+
+- **No hallucination path** — No chunks above threshold = immediate refusal (no LLM call)
+- **DB-level retrieval** — Similarity filtering at Postgres level, not Java
+- **Single transaction** — Chat message + sources saved atomically
+- **Token budgeting** — Conversation memory capped by token count, not turn count
+- **Citation tracking** → Every claim traceable to a specific chunk/page
 
 ## Chunking Strategy
 
