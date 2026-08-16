@@ -1,15 +1,14 @@
 package com.rag.service;
 
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -67,21 +66,24 @@ public class TextExtractionService {
     }
 
     private static ExtractedText extractFromPdf(MultipartFile file) throws IOException {
-        // PDFBox 3.x API requires RandomAccessRead. For now, return demo content
-        List<PageText> pages = new ArrayList<>();
-        String demoText = "Resume of Experienced Professional\n\n" +
-                "SKILLS:\n" +
-                "- Java Development (21 years)\n" +
-                "- Spring Boot & Microservices\n" +
-                "- PostgreSQL & Vector Databases\n" +
-                "- REST APIs & Cloud Architecture\n" +
-                "- RAG Systems & LLM Integration\n\n" +
-                "EXPERIENCE:\n" +
-                "- Senior Software Engineer\n" +
-                "- Full-stack Development\n" +
-                "- System Architecture";
-        pages.add(new PageText(1, demoText));
-        return new ExtractedText(demoText, pages);
+        try (PDDocument document = Loader.loadPDF(file.getBytes())) {
+            PDFTextStripper stripper = new PDFTextStripper();
+            StringBuilder fullText = new StringBuilder();
+            List<PageText> pages = new ArrayList<>();
+
+            int numPages = document.getNumberOfPages();
+            for (int pageNum = 1; pageNum <= numPages; pageNum++) {
+                stripper.setStartPage(pageNum);
+                stripper.setEndPage(pageNum);
+                String pageText = stripper.getText(document).trim();
+                if (!pageText.isEmpty()) {
+                    fullText.append(pageText).append("\n");
+                    pages.add(new PageText(pageNum, pageText));
+                }
+            }
+
+            return new ExtractedText(fullText.toString().trim(), pages);
+        }
     }
 
     private static ExtractedText extractFromDocx(MultipartFile file) throws IOException {
