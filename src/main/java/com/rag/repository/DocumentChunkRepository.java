@@ -25,7 +25,7 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, St
             AND (1 - (embedding <=> CAST(:embedding AS vector))) > :threshold
             ORDER BY embedding <=> CAST(:embedding AS vector)
             LIMIT :topK
-            """, nativeQuery = true)
+            """, nativeQuery = true, countQuery = "SELECT COUNT(*) FROM document_chunks WHERE tenant_id = :tenantId")
     List<DocumentChunk> findSimilarChunks(
             @Param("tenantId") String tenantId,
             @Param("embedding") String embedding,
