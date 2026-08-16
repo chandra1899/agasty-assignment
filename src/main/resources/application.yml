@@ -107,7 +107,7 @@ app:
 
   retrieval:
     top-k: 5
-    similarity-threshold: 0.0        # Lower threshold to retrieve chunks even with poor embeddings
+    similarity-threshold: 0.15       # Filter out irrelevant chunks (balance for hash-based embeddings)
     index-type: ivfflat
 
   conversation:
