@@ -169,14 +169,53 @@ All endpoints require:
 - **Overlap:** 50 tokens (configurable)
 - **Justification:** [Will explain choice and alternatives]
 
-## Embedding Model
+## Embedding Generation
 
-*(To be configured)*
+### Provider System
 
-- **Model:** text-embedding-3-small (default)
-- **Dimensions:** 1536
-- **Cost:** ~$0.02 per 1M tokens
-- **Provider:** OpenAI (swappable via config)
+The RAG system supports pluggable embedding providers:
+
+- **OpenAI** (default) — Production embeddings
+  - Model: `text-embedding-3-small`
+  - Dimension: 1536
+  - Cost: $0.02 per 1M tokens
+  - Latency: ~100-200ms per batch of 10
+
+- **Mock** (testing) — Deterministic & free
+  - Dimension: 1536
+  - Cost: $0.00
+  - Speed: Instant
+  - Use: Development, testing, CI/CD
+
+### Configuration
+
+```yaml
+app:
+  embedding:
+    provider: openai              # or "mock"
+    batch-size: 10               # Texts per API call
+    model: text-embedding-3-small
+    cost-per-1k-tokens: 0.02
+```
+
+### Automatic Fallback
+
+If `OPENAI_API_KEY` is missing or invalid:
+```
+→ Automatically falls back to mock provider
+→ Logs warning but continues operating
+→ Perfect for local development without API key
+```
+
+### Cost Tracking
+
+Estimated cost calculated per request:
+```
+tokens = text.length() / 4
+cost = (tokens * cost_per_1k_tokens) / 1_000_000
+```
+
+See [Embedding Guide](docs/EMBEDDING_GUIDE.md) for detailed configuration and troubleshooting.
 
 ## Similarity Threshold
 

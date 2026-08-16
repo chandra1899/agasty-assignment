@@ -104,6 +104,9 @@ public class DocumentIngestionService {
             documentService.markAsReady(documentId);
             logger.info("Successfully ingested document: {}", documentId);
 
+        } catch (EmbeddingProvider.EmbeddingException e) {
+            logger.error("Embedding generation failed for document: {}", documentId, e);
+            documentService.markAsFailed(documentId, "Embedding generation failed: " + e.getMessage());
         } catch (Exception e) {
             logger.error("Failed to ingest document: {}", documentId, e);
             documentService.markAsFailed(documentId, e.getMessage());
@@ -129,7 +132,7 @@ public class DocumentIngestionService {
             documentChunk.setPageNumber(chunk.pageNumber);
             documentChunk.setSectionTitle(chunk.sectionTitle);
             documentChunk.setTokenCount(chunk.tokenCount);
-            documentChunk.setEmbedding(vectorToString(embedding));
+            documentChunk.setEmbedding(embeddingService.vectorToString(embedding));
             documentChunk.setCreatedAt(LocalDateTime.now());
 
             documentChunks.add(documentChunk);
@@ -162,16 +165,5 @@ public class DocumentIngestionService {
 
     private String calculateContentHash(MultipartFile file) throws IOException {
         return DigestUtils.sha256Hex(file.getInputStream());
-    }
-
-    private String vectorToString(float[] vector) {
-        // PostgreSQL pgvector format: [1.0, 2.0, 3.0, ...]
-        StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < vector.length; i++) {
-            if (i > 0) sb.append(",");
-            sb.append(vector[i]);
-        }
-        sb.append("]");
-        return sb.toString();
     }
 }

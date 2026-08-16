@@ -97,9 +97,11 @@ app:
     supported-formats: PDF,DOCX,TXT,MARKDOWN
 
   embedding:
+    provider: openai                # openai, mock
     batch-size: 10
     dimension: 1536
-    cost-per-1k-tokens: 0.02
+    model: text-embedding-3-small
+    cost-per-1k-tokens: 0.02       # Cost per 1000 tokens for OpenAI
 
   retrieval:
     top-k: 5

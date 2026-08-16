@@ -83,38 +83,46 @@ public class RetrievalService {
     public RetrievalResult retrieve(String tenantId, String query, String category) {
         long startTime = System.currentTimeMillis();
 
-        // Generate embedding for query
-        float[] queryEmbedding = embeddingService.generateEmbedding(query);
-        String queryVector = vectorToString(queryEmbedding);
+        try {
+            // Generate embedding for query
+            float[] queryEmbedding = embeddingService.generateEmbedding(query);
+            String queryVector = embeddingService.vectorToString(queryEmbedding);
 
-        // Search for similar chunks
-        List<DocumentChunk> chunks = chunkRepository.findSimilarChunks(
-                tenantId,
-                queryVector,
-                similarityThreshold,
-                topK
-        );
+            // Search for similar chunks
+            List<DocumentChunk> chunks = chunkRepository.findSimilarChunks(
+                    tenantId,
+                    queryVector,
+                    similarityThreshold,
+                    topK
+            );
 
-        // Enrich chunks with document metadata
-        List<RetrievedChunk> retrievedChunks = new ArrayList<>();
-        for (DocumentChunk chunk : chunks) {
-            Document doc = documentRepository.findById(chunk.getDocumentId()).orElse(null);
-            if (doc != null) {
-                double similarity = calculateSimilarity(queryEmbedding, chunk.getEmbedding());
+            // Enrich chunks with document metadata
+            List<RetrievedChunk> retrievedChunks = new ArrayList<>();
+            for (DocumentChunk chunk : chunks) {
+                Document doc = documentRepository.findById(chunk.getDocumentId()).orElse(null);
+                if (doc != null) {
+                    double similarity = calculateSimilarity(queryEmbedding, chunk.getEmbedding());
 
-                retrievedChunks.add(new RetrievedChunk(
-                        chunk.getId(),
-                        chunk.getDocumentId(),
-                        doc.getTitle() != null ? doc.getTitle() : doc.getFilename(),
-                        chunk.getPageNumber(),
-                        chunk.getText(),
-                        similarity
-                ));
+                    retrievedChunks.add(new RetrievedChunk(
+                            chunk.getId(),
+                            chunk.getDocumentId(),
+                            doc.getTitle() != null ? doc.getTitle() : doc.getFilename(),
+                            chunk.getPageNumber(),
+                            chunk.getText(),
+                            similarity
+                    ));
+                }
             }
-        }
 
-        long latencyMs = System.currentTimeMillis() - startTime;
-        return new RetrievalResult(retrievedChunks, latencyMs);
+            long latencyMs = System.currentTimeMillis() - startTime;
+            return new RetrievalResult(retrievedChunks, latencyMs);
+
+        } catch (EmbeddingProvider.EmbeddingException e) {
+            org.slf4j.LoggerFactory.getLogger(RetrievalService.class)
+                    .error("Failed to generate query embedding", e);
+            long latencyMs = System.currentTimeMillis() - startTime;
+            return new RetrievalResult(new ArrayList<>(), latencyMs);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -130,7 +138,7 @@ public class RetrievalService {
     private double calculateSimilarity(float[] embedding1, String embedding2String) {
         if (embedding2String == null) return 0.0;
 
-        float[] embedding2 = parseVector(embedding2String);
+        float[] embedding2 = embeddingService.parseVector(embedding2String);
         if (embedding2.length != embedding1.length) return 0.0;
 
         // Cosine similarity
@@ -149,30 +157,4 @@ public class RetrievalService {
         return (double) (dotProduct / (Math.sqrt(norm1) * Math.sqrt(norm2)));
     }
 
-    private float[] parseVector(String vectorString) {
-        // Parse "[1.0, 2.0, 3.0]" format
-        String cleaned = vectorString.trim()
-                .replaceAll("[\\[\\]]", "")
-                .trim();
-
-        String[] parts = cleaned.split(",");
-        float[] vector = new float[parts.length];
-
-        for (int i = 0; i < parts.length; i++) {
-            vector[i] = Float.parseFloat(parts[i].trim());
-        }
-
-        return vector;
-    }
-
-    private String vectorToString(float[] vector) {
-        // Convert to "[1.0, 2.0, 3.0]" format
-        StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < vector.length; i++) {
-            if (i > 0) sb.append(",");
-            sb.append(vector[i]);
-        }
-        sb.append("]");
-        return sb.toString();
-    }
 }
