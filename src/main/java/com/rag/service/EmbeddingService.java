@@ -19,29 +19,38 @@ public class EmbeddingService {
     @Value("${app.embedding.batch-size:10}")
     private int batchSize;
 
-    public EmbeddingService(@Value("${app.embedding.provider:mock}") String providerName,
+    public EmbeddingService(@Value("${app.embedding.provider:gemini}") String providerName,
                            @Value("${spring.ai.openai.api-key:}") String openAiApiKey,
+                           @Value("${app.llm.gemini-api-key:}") String geminiApiKey,
                            RestTemplate restTemplate) {
-        this.provider = initializeProvider(providerName, openAiApiKey, restTemplate);
+        this.provider = initializeProvider(providerName, openAiApiKey, geminiApiKey, restTemplate);
         logger.info("Initialized embedding provider: {}", this.provider.getProviderName());
     }
 
-    private EmbeddingProvider initializeProvider(String providerName, String openAiApiKey, RestTemplate restTemplate) {
+    private EmbeddingProvider initializeProvider(String providerName, String openAiApiKey, String geminiApiKey, RestTemplate restTemplate) {
+        logger.info("Initializing embedding provider: {}", providerName);
+
         switch (providerName.toLowerCase()) {
             case "openai" -> {
                 if (openAiApiKey == null || openAiApiKey.isBlank()) {
-                    logger.warn("OpenAI API key not provided, falling back to mock provider");
-                    return new MockEmbeddingProvider();
+                    throw new IllegalStateException("OPENAI_API_KEY environment variable not set. Configure it before using OpenAI embeddings.");
                 }
+                logger.info("✓ OpenAI embedding provider configured");
                 return new OpenAiEmbeddingProvider(openAiApiKey, restTemplate);
             }
+            case "gemini" -> {
+                if (geminiApiKey == null || geminiApiKey.isBlank()) {
+                    throw new IllegalStateException("GOOGLE_API_KEY (Gemini API key) environment variable not set. Configure it in application.yml or environment.");
+                }
+                logger.info("✓ Gemini embedding provider configured with API key");
+                return new GeminiEmbeddingProvider(restTemplate, geminiApiKey);
+            }
             case "mock", "test" -> {
-                logger.info("Using mock embedding provider for testing");
+                logger.warn("⚠ Using MOCK embedding provider - for testing only!");
                 return new MockEmbeddingProvider();
             }
             default -> {
-                logger.warn("Unknown embedding provider: {}, using mock", providerName);
-                return new MockEmbeddingProvider();
+                throw new IllegalStateException("Unknown embedding provider: '" + providerName + "'. Supported: openai, gemini, mock");
             }
         }
     }

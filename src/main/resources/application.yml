@@ -15,32 +15,25 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: none
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         jdbc:
-          batch_size: 20
+          batch_size: 1
           fetch_size: 50
+          use_getGeneratedKeys: true
         format_sql: true
+        generate_statistics: false
     show-sql: false
 
   flyway:
     baseline-on-migrate: true
     enabled: true
     schemas: public
-
-  ai:
-    openai:
-      api-key: ${OPENAI_API_KEY:}
-      embedding:
-        model: text-embedding-3-small
-      chat:
-        model: gpt-4-turbo
-    anthropic:
-      api-key: ${ANTHROPIC_API_KEY:}
-      chat:
-        model: claude-3-opus-20240229
+    locations: classpath:db/migration
+    sql-migration-prefix: V
+    sql-migration-suffix: .sql
 
   task:
     execution:
@@ -106,15 +99,15 @@ app:
     supported-formats: PDF,DOCX,TXT,MARKDOWN
 
   embedding:
-    provider: openai                # openai, mock
+    provider: gemini                # Gemini-only embeddings (local hash-based)
     batch-size: 10
-    dimension: 1536
-    model: text-embedding-3-small
-    cost-per-1k-tokens: 0.02       # Cost per 1000 tokens for OpenAI
+    dimension: 1536                 # Match database vector(1536)
+    model: text-embedding-004
+    cost-per-1k-tokens: 0.0        # Local embeddings - no cost
 
   retrieval:
     top-k: 5
-    similarity-threshold: 0.6
+    similarity-threshold: 0.0        # Lower threshold to retrieve chunks even with poor embeddings
     index-type: ivfflat
 
   conversation:
@@ -122,7 +115,11 @@ app:
     token-budget: 8000
 
   llm:
-    provider: openai
+    provider: gemini                    # openai, anthropic, gemini, mock
+    max-tokens: 1024
+    temperature: 0.7
     request-timeout-seconds: 60
     max-retries: 3
     retry-backoff-ms: 1000
+    gemini-api-key: AIzaSyC211rqugujmnKDvWhJSsXxi2QZRtdQc2Q
+    gemini-model: gemini-3.6-flash

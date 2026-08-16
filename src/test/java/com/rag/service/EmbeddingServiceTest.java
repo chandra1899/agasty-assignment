@@ -19,7 +19,7 @@ class EmbeddingServiceTest {
     void setUp() {
         restTemplate = new RestTemplate();
         // Initialize with mock provider (no API key)
-        embeddingService = new EmbeddingService("mock", "", restTemplate);
+        embeddingService = new EmbeddingService("mock", "", "", restTemplate);
     }
 
     @Test

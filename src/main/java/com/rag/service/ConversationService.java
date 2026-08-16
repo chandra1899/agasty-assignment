@@ -46,10 +46,11 @@ public class ConversationService {
     }
 
     @Transactional
-    public void addMessage(String conversationId, String tenantId, Message.MessageRole role,
+    public String addMessage(String conversationId, String tenantId, Message.MessageRole role,
                            String content, Integer tokenCount, String model, Integer latencyMs) {
         Message message = new Message();
-        message.setId(UUID.randomUUID().toString());
+        String messageId = UUID.randomUUID().toString();
+        message.setId(messageId);
         message.setConversationId(conversationId);
         message.setTenantId(tenantId);
         message.setRole(role);
@@ -68,6 +69,8 @@ public class ConversationService {
             conversation.setLastMessageAt(LocalDateTime.now());
             conversationRepository.save(conversation);
         }
+
+        return messageId;
     }
 
     @Transactional(readOnly = true)

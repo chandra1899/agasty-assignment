@@ -1,6 +1,8 @@
 package com.rag.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Type;
+import com.rag.config.VectorType;
 
 import java.time.LocalDateTime;
 
@@ -29,7 +31,8 @@ public class DocumentChunk {
 
     private Integer tokenCount;
 
-    @Column(columnDefinition = "vector(1536)")
+    @Column(name = "embedding", columnDefinition = "vector")
+    @Type(VectorType.class)
     private String embedding;
 
     @Column(nullable = false, updatable = false)

@@ -17,5 +17,7 @@ public interface DocumentRepository extends JpaRepository<Document, String> {
 
     boolean existsByTenantIdAndContentHash(String tenantId, String contentHash);
 
+    Optional<Document> findByTenantIdAndContentHash(String tenantId, String contentHash);
+
     Page<Document> findByTenantIdAndStatus(String tenantId, Document.DocumentStatus status, Pageable pageable);
 }

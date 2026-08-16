@@ -45,16 +45,23 @@ public class DocumentIngestionService {
 
     @Transactional
     public String initiateIngestion(String tenantId, MultipartFile file, String title, String category) throws IOException {
+        logger.info("=== DOCUMENT INGESTION STARTED ===");
+        logger.info("Tenant: {}, File: {}, Title: {}", tenantId, file.getOriginalFilename(), title);
+
         // Validate file
         validateFile(file);
+        logger.info("✓ File validation passed");
 
         // Calculate content hash
         String contentHash = calculateContentHash(file);
+        logger.info("✓ Content hash calculated: {}", contentHash);
 
-        // Check for duplicates
+        // Check for duplicates - if exists, return existing document ID (idempotent)
         if (documentService.isDuplicate(tenantId, contentHash)) {
-            logger.warn("Duplicate document detected: {} in tenant {}", file.getOriginalFilename(), tenantId);
-            throw new IllegalArgumentException("Document with same content already exists");
+            logger.info("⚠ Document already exists with same content (idempotent): {} in tenant {}", file.getOriginalFilename(), tenantId);
+            return documentRepository.findByTenantIdAndContentHash(tenantId, contentHash)
+                    .orElseThrow(() -> new IllegalStateException("Duplicate detected but document not found"))
+                    .getId();
         }
 
         // Create document record
@@ -66,50 +73,64 @@ public class DocumentIngestionService {
                 file.getSize(),
                 contentHash
         );
-
-        logger.info("Created document record: {} for tenant {}", document.getId(), tenantId);
+        logger.info("✓ Document record created: {} (Status: {})", document.getId(), document.getStatus());
 
         // Start async ingestion
+        logger.info("→ Starting async ingestion pipeline for document: {}", document.getId());
         processDocumentAsync(document.getId(), tenantId, file);
 
+        logger.info("=== DOCUMENT ACCEPTED FOR PROCESSING (Status: 202) ===");
         return document.getId();
     }
 
     @Async("taskExecutor")
     public void processDocumentAsync(String documentId, String tenantId, MultipartFile file) {
-        try {
-            logger.info("Starting ingestion for document: {} (tenant: {})", documentId, tenantId);
+        logger.info("\n========== ASYNC INGESTION PIPELINE START ==========");
+        logger.info("Document ID: {}, Tenant: {}", documentId, tenantId);
 
+        try {
             // Step 1: Extract text
+            logger.info("[STEP 1/5] Extracting text from file...");
             TextExtractionService.ExtractedText extractedText = textExtractionService.extractText(file);
-            logger.debug("Extracted text from document: {} ({} chars)", documentId, extractedText.fullText.length());
+            logger.info("✓ Text extracted: {} chars, {} pages", extractedText.fullText.length(), extractedText.pages.size());
 
             // Step 2: Chunk text
+            logger.info("[STEP 2/5] Chunking text (512 tokens per chunk, 50 overlap)...");
             List<ChunkingService.Chunk> chunks = chunkingService.chunkText(
                     extractedText.fullText,
                     extractedText.pages
             );
-            logger.debug("Created {} chunks from document: {}", chunks.size(), documentId);
+            logger.info("✓ Created {} chunks", chunks.size());
 
             // Step 3: Generate embeddings
+            logger.info("[STEP 3/5] Generating embeddings using Gemini provider...");
             List<String> chunkTexts = chunks.stream().map(c -> c.text).toList();
             List<float[]> embeddings = embeddingService.generateEmbeddingsBatch(chunkTexts);
-            logger.debug("Generated {} embeddings for document: {}", embeddings.size(), documentId);
+            logger.info("✓ Generated {} embeddings (dimension: {})", embeddings.size(), embeddingService.getDimension());
 
             // Step 4: Save chunks with embeddings in single transaction
+            logger.info("[STEP 4/5] Saving {} chunks with embeddings to database...", chunks.size());
             saveChunksWithEmbeddings(documentId, tenantId, chunks, embeddings);
-            logger.debug("Saved chunks with embeddings for document: {}", documentId);
+            logger.info("✓ All chunks saved successfully");
 
             // Step 5: Mark document as ready
+            logger.info("[STEP 5/5] Marking document as READY...");
             documentService.markAsReady(documentId);
-            logger.info("Successfully ingested document: {}", documentId);
+            logger.info("✅ INGESTION COMPLETE - Document is now queryable");
+            logger.info("========== ASYNC INGESTION PIPELINE END ==========\n");
 
         } catch (EmbeddingProvider.EmbeddingException e) {
-            logger.error("Embedding generation failed for document: {}", documentId, e);
+            logger.error("❌ [STEP 3] EMBEDDING GENERATION FAILED", e);
+            logger.error("Error Message: {}", e.getMessage());
             documentService.markAsFailed(documentId, "Embedding generation failed: " + e.getMessage());
+            logger.info("Document marked as FAILED");
+
         } catch (Exception e) {
-            logger.error("Failed to ingest document: {}", documentId, e);
+            logger.error("❌ INGESTION PIPELINE FAILED AT UNKNOWN STEP", e);
+            logger.error("Error Type: {}", e.getClass().getSimpleName());
+            logger.error("Error Message: {}", e.getMessage());
             documentService.markAsFailed(documentId, e.getMessage());
+            logger.info("Document marked as FAILED");
         }
     }
 
@@ -117,29 +138,27 @@ public class DocumentIngestionService {
     public void saveChunksWithEmbeddings(String documentId, String tenantId,
                                          List<ChunkingService.Chunk> chunks,
                                          List<float[]> embeddings) {
-        List<DocumentChunk> documentChunks = new ArrayList<>();
-
         for (int i = 0; i < chunks.size(); i++) {
             ChunkingService.Chunk chunk = chunks.get(i);
             float[] embedding = embeddings.get(i);
 
-            DocumentChunk documentChunk = new DocumentChunk();
-            documentChunk.setId(UUID.randomUUID().toString());
-            documentChunk.setDocumentId(documentId);
-            documentChunk.setTenantId(tenantId);
-            documentChunk.setChunkIndex(chunk.index);
-            documentChunk.setText(chunk.text);
-            documentChunk.setPageNumber(chunk.pageNumber);
-            documentChunk.setSectionTitle(chunk.sectionTitle);
-            documentChunk.setTokenCount(chunk.tokenCount);
-            documentChunk.setEmbedding(embeddingService.vectorToString(embedding));
-            documentChunk.setCreatedAt(LocalDateTime.now());
+            String chunkId = UUID.randomUUID().toString();
+            String embeddingStr = embeddingService.vectorToString(embedding);
+            LocalDateTime now = LocalDateTime.now();
 
-            documentChunks.add(documentChunk);
+            chunkRepository.insertChunkWithEmbedding(
+                    chunkId,
+                    documentId,
+                    tenantId,
+                    chunk.index,
+                    chunk.text,
+                    chunk.pageNumber,
+                    chunk.sectionTitle,
+                    chunk.tokenCount,
+                    embeddingStr,
+                    now
+            );
         }
-
-        // Save all chunks in single batch transaction
-        chunkRepository.saveAll(documentChunks);
     }
 
     private void validateFile(MultipartFile file) {
