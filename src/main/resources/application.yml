@@ -107,7 +107,7 @@ app:
 
   retrieval:
     top-k: 5
-    similarity-threshold: 0.15       # Filter out irrelevant chunks (balance for hash-based embeddings)
+    similarity-threshold: 0.0        # Retrieve all chunks; LLM decides relevance
     index-type: ivfflat
 
   conversation:
