@@ -27,7 +27,6 @@ public class ChatResponse {
         this.estimatedCost = estimatedCost;
     }
 
-    // Getters and Setters
     public String getConversationId() { return conversationId; }
     public void setConversationId(String conversationId) { this.conversationId = conversationId; }
 
@@ -67,7 +66,6 @@ public class ChatResponse {
             this.similarityScore = similarityScore;
         }
 
-        // Getters and Setters
         public String getDocumentTitle() { return documentTitle; }
         public void setDocumentTitle(String documentTitle) { this.documentTitle = documentTitle; }
 

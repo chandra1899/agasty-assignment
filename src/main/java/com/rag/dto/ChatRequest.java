@@ -20,7 +20,6 @@ public class ChatRequest {
         this.category = category;
     }
 
-    // Getters and Setters
     public String getConversationId() { return conversationId; }
     public void setConversationId(String conversationId) { this.conversationId = conversationId; }
 

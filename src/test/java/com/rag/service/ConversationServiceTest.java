@@ -168,7 +168,6 @@ class ConversationServiceTest {
         assertFalse(result.isPresent());
     }
 
-    // Helper method
     private Message createMessage(String id, String role, String content) {
         Message message = new Message();
         message.setId(id);

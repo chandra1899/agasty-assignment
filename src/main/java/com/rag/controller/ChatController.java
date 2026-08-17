@@ -40,7 +40,6 @@ public class ChatController {
 
         String correlationId = MDC.get("correlationId");
 
-        // Validate request
         if (request.getQuestion() == null || request.getQuestion().isBlank()) {
             throw new ValidationException("Question cannot be empty");
         }
@@ -140,7 +139,6 @@ public class ChatController {
         return ResponseEntity.noContent().build();
     }
 
-    // Inner response classes
     public static class ConversationHistoryResponse {
         private String conversationId;
         private String title;

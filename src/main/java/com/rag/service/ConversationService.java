@@ -62,7 +62,6 @@ public class ConversationService {
 
         messageRepository.save(message);
 
-        // Update conversation's last message time
         Optional<Conversation> conv = conversationRepository.findByIdAndTenantId(conversationId, tenantId);
         if (conv.isPresent()) {
             Conversation conversation = conv.get();
@@ -80,22 +79,19 @@ public class ConversationService {
 
     @Transactional(readOnly = true)
     public List<Message> getRecentHistory(String conversationId, String tenantId) {
-        // Get last N turns, but respect token budget
         List<Message> allMessages = messageRepository.findByConversationIdAndTenantId(conversationId, tenantId);
 
         if (allMessages.isEmpty()) {
             return allMessages;
         }
 
-        // Reverse to get most recent first
         Collections.reverse(allMessages);
 
-        // Take up to maxHistoryTurns
         List<Message> recentMessages = new ArrayList<>();
         int totalTokens = 0;
 
         for (Message msg : allMessages) {
-            int msgTokens = msg.getTokenCount() != null ? msg.getTokenCount() : 50; // Estimate if missing
+            int msgTokens = msg.getTokenCount() != null ? msg.getTokenCount() : 50;
             if (totalTokens + msgTokens > tokenBudget) {
                 break;
             }
@@ -108,7 +104,6 @@ public class ConversationService {
             }
         }
 
-        // Reverse back to chronological order
         Collections.reverse(recentMessages);
         return recentMessages;
     }

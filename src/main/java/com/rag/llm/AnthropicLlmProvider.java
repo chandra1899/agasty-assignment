@@ -133,7 +133,6 @@ public class AnthropicLlmProvider implements LlmProvider {
         return headers;
     }
 
-    // Inner classes for JSON serialization
     static class MessageRequest {
         public String model;
         public String system;

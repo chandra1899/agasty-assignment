@@ -13,7 +13,7 @@ public class MockEmbeddingProvider implements EmbeddingProvider {
 
     private static final int DIMENSION = 1536;
     private static final double COST_PER_1K_TOKENS = 0.0;
-    private final Random random = new Random(42); // Deterministic for testing
+    private final Random random = new Random(42);
 
     @Override
     public float[] embed(String text) {
@@ -47,18 +47,15 @@ public class MockEmbeddingProvider implements EmbeddingProvider {
     }
 
     private float[] generateMockEmbedding(String text) {
-        // Generate deterministic embedding based on text hash
         long seed = text.hashCode();
         Random textRandom = new Random(seed);
 
         float[] embedding = new float[DIMENSION];
 
-        // Generate values in range [-1, 1]
         for (int i = 0; i < DIMENSION; i++) {
             embedding[i] = (textRandom.nextFloat() - 0.5f) * 2;
         }
 
-        // Normalize to unit vector
         float magnitude = 0;
         for (float v : embedding) {
             magnitude += v * v;

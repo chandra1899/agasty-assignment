@@ -35,7 +35,6 @@ public class LlmService {
     private LlmProvider selectProvider() {
         String normalized = normalizeProviderName(providerConfig);
 
-        // Find configured provider (required to be configured)
         for (LlmProvider provider : providers) {
             if (isMatchingProvider(provider, normalized)) {
                 if (!provider.isConfigured()) {

@@ -9,7 +9,6 @@ public class TestFixtures {
 
     public static final String TEST_TENANT_ID = "test-tenant-1";
 
-    // Document fixtures
     public static Document createTestDocument() {
         return createTestDocument(UUID.randomUUID().toString(), "Test Document");
     }
@@ -28,7 +27,6 @@ public class TestFixtures {
         return doc;
     }
 
-    // Document chunk fixtures
     public static DocumentChunk createTestChunk(String documentId, int index) {
         return createTestChunk(
                 UUID.randomUUID().toString(),
@@ -48,12 +46,11 @@ public class TestFixtures {
         chunk.setPageNumber(1);
         chunk.setSectionTitle("Section");
         chunk.setTokenCount(10);
-        chunk.setEmbedding("[0.1, 0.2, 0.3]"); // Mock embedding
+        chunk.setEmbedding("[0.1, 0.2, 0.3]");
         chunk.setCreatedAt(LocalDateTime.now());
         return chunk;
     }
 
-    // Conversation fixtures
     public static Conversation createTestConversation() {
         return createTestConversation(UUID.randomUUID().toString(), "Test Conversation");
     }
@@ -67,7 +64,6 @@ public class TestFixtures {
         return conversation;
     }
 
-    // Message fixtures
     public static Message createTestMessage(String conversationId, Message.MessageRole role, String content) {
         return createTestMessage(
                 UUID.randomUUID().toString(),
@@ -91,7 +87,6 @@ public class TestFixtures {
         return message;
     }
 
-    // Message source fixtures
     public static MessageSource createTestMessageSource(String messageId, String chunkId) {
         return createTestMessageSource(
                 UUID.randomUUID().toString(),
@@ -111,7 +106,6 @@ public class TestFixtures {
         return source;
     }
 
-    // Test data builders
     public static class DocumentBuilder {
         private String id = UUID.randomUUID().toString();
         private String title = "Test Document";

@@ -50,7 +50,6 @@ public class DocumentController {
                    file.getOriginalFilename(), tenantId, correlationId);
 
         try {
-            // Validate file
             if (file.isEmpty()) {
                 throw new ValidationException("File is empty");
             }
@@ -59,7 +58,6 @@ public class DocumentController {
                 throw new ValidationException("File must have a name");
             }
 
-            // Initiate async ingestion
             String documentId = ingestionService.initiateIngestion(tenantId, file, title, category);
 
             DocumentUploadResponse uploadResponse = new DocumentUploadResponse(
@@ -94,7 +92,6 @@ public class DocumentController {
 
         String correlationId = MDC.get("correlationId");
 
-        // Validate pagination
         if (page < 0) {
             throw new ValidationException("Page number must be >= 0");
         }

@@ -38,7 +38,6 @@ public class ChunkingService {
     public List<Chunk> chunkText(String fullText, List<TextExtractionService.PageText> pageTexts) {
         List<Chunk> chunks = new ArrayList<>();
 
-        // Split into sentences first
         String[] sentences = SENTENCE_SPLITTER.split(fullText);
 
         StringBuilder currentChunk = new StringBuilder();
@@ -48,7 +47,6 @@ public class ChunkingService {
         for (String sentence : sentences) {
             int sentenceTokens = estimateTokens(sentence);
 
-            // If adding this sentence would exceed limit, save current chunk and start new one
             if (currentTokens + sentenceTokens > chunkSizeTokens && currentChunk.length() > 0) {
                 String chunkText = currentChunk.toString().trim();
                 Integer pageNumber = findPageNumber(chunkText, pageTexts);
@@ -57,9 +55,8 @@ public class ChunkingService {
                 chunks.add(new Chunk(chunkIndex, chunkText, pageNumber, sectionTitle, currentTokens));
                 chunkIndex++;
 
-                // Add overlap: keep last sentences
                 String[] words = chunkText.split("\\s+");
-                int overlapWords = (chunkOverlapTokens * 4) / 5; // rough conversion
+                int overlapWords = (chunkOverlapTokens * 4) / 5;
                 StringBuilder overlap = new StringBuilder();
                 for (int i = Math.max(0, words.length - overlapWords); i < words.length; i++) {
                     if (overlap.length() > 0) overlap.append(" ");
@@ -75,7 +72,6 @@ public class ChunkingService {
             currentTokens += sentenceTokens;
         }
 
-        // Save final chunk
         if (currentChunk.length() > 0) {
             String chunkText = currentChunk.toString().trim();
             Integer pageNumber = findPageNumber(chunkText, pageTexts);
@@ -87,7 +83,6 @@ public class ChunkingService {
     }
 
     private Integer findPageNumber(String chunkText, List<TextExtractionService.PageText> pageTexts) {
-        // Find which page this chunk likely came from
         String[] words = chunkText.split("\\s+");
         if (words.length == 0) return null;
 
@@ -102,7 +97,6 @@ public class ChunkingService {
     }
 
     private String extractSectionTitle(String chunkText) {
-        // Extract first line as potential section title
         String[] lines = chunkText.split("\n");
         if (lines.length > 0) {
             String firstLine = lines[0].trim();
@@ -114,7 +108,6 @@ public class ChunkingService {
     }
 
     private int estimateTokens(String text) {
-        // Rough token estimation: ~4 characters per token
         if (text == null || text.isEmpty()) return 1;
         return Math.max(1, text.length() / 4);
     }

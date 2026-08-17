@@ -9,11 +9,6 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Gemini Embedding Provider using local hash-based embeddings.
- * Since Gemini's embedding API is not yet publicly available,
- * this provider generates consistent embeddings locally using SHA-256.
- */
 public class GeminiEmbeddingProvider implements EmbeddingProvider {
 
     private static final Logger logger = LoggerFactory.getLogger(GeminiEmbeddingProvider.class);
@@ -40,7 +35,6 @@ public class GeminiEmbeddingProvider implements EmbeddingProvider {
         List<float[]> results = new ArrayList<>();
         try {
             for (String text : texts) {
-                // Generate consistent embedding from text hash
                 float[] embedding = generateHashBasedEmbedding(text);
                 results.add(embedding);
             }
@@ -55,18 +49,14 @@ public class GeminiEmbeddingProvider implements EmbeddingProvider {
     private float[] generateHashBasedEmbedding(String text) throws Exception {
         float[] embedding = new float[EMBEDDING_DIMENSION];
 
-        // Use SHA-256 hash to generate seed
         MessageDigest md = MessageDigest.getInstance("SHA-256");
         byte[] hash = md.digest(text.getBytes(StandardCharsets.UTF_8));
 
-        // Convert hash bytes to embedding values
         for (int i = 0; i < EMBEDDING_DIMENSION; i++) {
             int byteIndex = i % hash.length;
-            // Convert byte to float in range [-1, 1]
             embedding[i] = ((hash[byteIndex] & 0xFF) - 128) / 128.0f;
         }
 
-        // Normalize to unit vector
         float magnitude = 0;
         for (float v : embedding) {
             magnitude += v * v;
@@ -89,7 +79,7 @@ public class GeminiEmbeddingProvider implements EmbeddingProvider {
 
     @Override
     public double getCostPer1kTokens() {
-        return 0.0; // Local embeddings cost nothing
+        return 0.0;
     }
 
     @Override

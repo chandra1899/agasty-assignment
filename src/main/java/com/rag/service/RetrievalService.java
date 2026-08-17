@@ -84,11 +84,9 @@ public class RetrievalService {
         long startTime = System.currentTimeMillis();
 
         try {
-            // Generate embedding for query
             float[] queryEmbedding = embeddingService.generateEmbedding(query);
             String queryVector = embeddingService.vectorToString(queryEmbedding);
 
-            // Search for similar chunks
             List<DocumentChunk> chunks = chunkRepository.findSimilarChunks(
                     tenantId,
                     queryVector,
@@ -96,7 +94,6 @@ public class RetrievalService {
                     topK
             );
 
-            // Enrich chunks with document metadata
             List<RetrievedChunk> retrievedChunks = new ArrayList<>();
             for (DocumentChunk chunk : chunks) {
                 Document doc = documentRepository.findById(chunk.getDocumentId()).orElse(null);
@@ -129,9 +126,6 @@ public class RetrievalService {
     public RetrievalResult retrieveWithCategory(String tenantId, String query, String category) {
         RetrievalResult result = retrieve(tenantId, query, category);
 
-        // TODO: Filter by category if provided
-        // For now, just return all results
-
         return result;
     }
 
@@ -141,7 +135,6 @@ public class RetrievalService {
         float[] embedding2 = embeddingService.parseVector(embedding2String);
         if (embedding2.length != embedding1.length) return 0.0;
 
-        // Cosine similarity
         float dotProduct = 0;
         float norm1 = 0;
         float norm2 = 0;

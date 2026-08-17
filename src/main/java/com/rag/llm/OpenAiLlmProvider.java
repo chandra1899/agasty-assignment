@@ -133,7 +133,6 @@ public class OpenAiLlmProvider implements LlmProvider {
         return headers;
     }
 
-    // Inner classes for JSON serialization
     static class ChatMessage {
         public String role;
         public String content;

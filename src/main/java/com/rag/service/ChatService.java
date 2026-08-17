@@ -57,17 +57,14 @@ public class ChatService {
         logger.info("Question: {}", question);
         logger.info("Tenant: {}, Conversation: {}, Category: {}", tenantId, conversationId, category);
 
-        // Create conversation if needed
         if (conversationId == null) {
             conversationId = conversationService.createConversation(tenantId, null);
             logger.info("✓ Created new conversation: {}", conversationId);
         }
 
-        // Step 1: Add user message to history
         conversationService.addMessage(conversationId, tenantId, Message.MessageRole.USER, question, estimateTokens(question), null, null);
         logger.debug("[STEP 1/3] User message saved to history");
 
-        // Step 2: Retrieve relevant chunks
         logger.info("[STEP 2/3] Retrieving relevant chunks (threshold: {})", similarityThreshold);
         long retrievalStart = System.currentTimeMillis();
         RetrievalService.RetrievalResult retrievalResult = retrievalService.retrieve(tenantId, question, category);
@@ -79,7 +76,6 @@ public class ChatService {
             );
         }
 
-        // Step 3: Check if we have grounding
         if (retrievalResult.chunks.isEmpty()) {
             logger.warn("⚠ GROUNDING GATE: No chunks found above threshold - returning refusal without LLM call");
             String answer = "I couldn't find relevant information in the documents to answer this question.";
@@ -87,19 +83,16 @@ public class ChatService {
             return buildResponse(conversationId, answer, new ArrayList<>(), retrievalLatency, 0, 0, 0, 0.0);
         }
 
-        // Step 3: Get conversation history
         logger.info("[STEP 3/3] Building prompt and calling Gemini LLM...");
         List<Message> history = conversationService.getRecentHistory(conversationId, tenantId);
         String contextPrompt = conversationService.buildContextPrompt(history);
         logger.info("  - Conversation history: {} messages", history.size());
 
-        // Step 4: Build prompt with context
         String systemPrompt = buildSystemPrompt(retrievalResult.chunks);
         String userPrompt = buildUserPrompt(question, retrievalResult.chunks, contextPrompt);
         logger.info("  - System prompt: {} chars", systemPrompt.length());
         logger.info("  - User prompt: {} chars", userPrompt.length());
 
-        // Step 5: Call LLM (Gemini)
         logger.info("→ Calling {} LLM with max_tokens={}, temperature={}", llmProviderConfig, maxTokens, temperature);
         long modelStart = System.currentTimeMillis();
         LlmProvider.LlmRequest llmRequest = new LlmProvider.LlmRequest(
@@ -130,7 +123,6 @@ public class ChatService {
 
         logger.info("✓ Generated answer in {}ms | Tokens: {}→{} | Cost: ${}", modelLatency, inputTokens, outputTokens, String.format("%.6f", estimatedCost));
 
-        // Build source citations
         ChatResponse.SourceCitation[] sources = new ChatResponse.SourceCitation[retrievalResult.chunks.size()];
         for (int i = 0; i < retrievalResult.chunks.size(); i++) {
             RetrievalService.RetrievedChunk chunk = retrievalResult.chunks.get(i);
@@ -142,7 +134,6 @@ public class ChatService {
             );
         }
 
-        // Step 6: Add assistant message to history with sources
         String messageId = saveAssistantMessage(conversationId, tenantId, answer, inputTokens + outputTokens, modelLatency);
         saveMessageSources(messageId, retrievalResult.chunks);
         logger.info("✓ Assistant message saved with {} sources", sources.length);
@@ -220,16 +211,10 @@ public class ChatService {
     }
 
     private int estimateTokens(String text) {
-        // Rough estimate: ~4 characters per token
         return Math.max(1, text.length() / 4);
     }
 
     private double calculateCost(int inputTokens, int outputTokens) {
-        // Different models have different costs for input vs output
-        // For OpenAI: input = $0.01/1k, output = $0.03/1k
-        // For Anthropic: input = $0.003/1k, output = $0.015/1k
-        // For Gemini: input = $0.0005/1k, output = $0.0015/1k
-        // Using average: 0.01 per 1k tokens for input, 0.03 per 1k for output
         double inputCost = (inputTokens * 0.01) / 1000.0;
         double outputCost = (outputTokens * 0.03) / 1000.0;
         return inputCost + outputCost;

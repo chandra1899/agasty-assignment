@@ -18,7 +18,6 @@ class EmbeddingServiceTest {
     @BeforeEach
     void setUp() {
         restTemplate = new RestTemplate();
-        // Initialize with mock provider (no API key)
         embeddingService = new EmbeddingService("mock", "", "", restTemplate);
     }
 
@@ -51,14 +50,12 @@ class EmbeddingServiceTest {
     void testEmbeddingNormalization() throws EmbeddingProvider.EmbeddingException {
         float[] embedding = embeddingService.generateEmbedding("Test");
 
-        // Calculate magnitude
         float magnitude = 0;
         for (float v : embedding) {
             magnitude += v * v;
         }
         magnitude = (float) Math.sqrt(magnitude);
 
-        // Should be approximately 1.0 (unit vector)
         assertEquals(1.0f, magnitude, 0.01f, "Embedding should be normalized to unit vector");
     }
 

@@ -29,7 +29,6 @@ public class ApiResponse<T> {
         return new ApiResponse<>(false, code, message, null, correlationId);
     }
 
-    // Getters and Setters
     public boolean isSuccess() { return success; }
     public void setSuccess(boolean success) { this.success = success; }
 

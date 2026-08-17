@@ -54,7 +54,6 @@ public class OpenAiEmbeddingProvider implements EmbeddingProvider {
 
         List<float[]> allEmbeddings = new ArrayList<>();
 
-        // Process in batches to respect API limits
         for (int i = 0; i < texts.size(); i += BATCH_SIZE) {
             int end = Math.min(i + BATCH_SIZE, texts.size());
             List<String> batch = texts.subList(i, end);
@@ -63,7 +62,6 @@ public class OpenAiEmbeddingProvider implements EmbeddingProvider {
                 List<float[]> batchEmbeddings = callOpenAiApi(batch);
                 allEmbeddings.addAll(batchEmbeddings);
 
-                // Small delay between batches
                 if (end < texts.size()) {
                     Thread.sleep(100);
                 }
@@ -94,12 +92,10 @@ public class OpenAiEmbeddingProvider implements EmbeddingProvider {
 
     private List<float[]> callOpenAiApi(List<String> texts) throws EmbeddingException {
         try {
-            // Build request
             Map<String, Object> request = new HashMap<>();
             request.put("input", texts);
             request.put("model", MODEL);
 
-            // Set headers
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.set("Authorization", "Bearer " + apiKey);
@@ -109,14 +105,12 @@ public class OpenAiEmbeddingProvider implements EmbeddingProvider {
 
             logger.debug("Calling OpenAI API for {} texts", texts.size());
 
-            // Call API
             String response = restTemplate.postForObject(API_URL, entity, String.class);
 
             if (response == null) {
                 throw new EmbeddingException("Empty response from OpenAI API");
             }
 
-            // Parse response
             return parseEmbeddingsResponse(response);
 
         } catch (EmbeddingException e) {

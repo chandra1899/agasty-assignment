@@ -66,7 +66,6 @@ public class Document {
         this.updatedAt = LocalDateTime.now();
     }
 
-    // Getters and Setters
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 

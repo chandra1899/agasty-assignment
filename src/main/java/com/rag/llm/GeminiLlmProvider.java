@@ -137,7 +137,6 @@ public class GeminiLlmProvider implements LlmProvider {
         return Math.max(1, text.length() / 4);
     }
 
-    // Inner classes for JSON serialization
     static class GenerateContentRequest {
         public List<Content> contents;
         public GenerationConfig generationConfig;

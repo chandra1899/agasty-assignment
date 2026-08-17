@@ -55,9 +55,6 @@ public class EmbeddingService {
         }
     }
 
-    /**
-     * Generate embedding for a single text
-     */
     public float[] generateEmbedding(String text) throws EmbeddingProvider.EmbeddingException {
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException("Text cannot be null or empty");
@@ -65,9 +62,6 @@ public class EmbeddingService {
         return provider.embed(text);
     }
 
-    /**
-     * Generate embeddings for multiple texts in batches
-     */
     public List<float[]> generateEmbeddingsBatch(List<String> texts) throws EmbeddingProvider.EmbeddingException {
         if (texts == null || texts.isEmpty()) {
             return new ArrayList<>();
@@ -77,7 +71,6 @@ public class EmbeddingService {
 
         List<float[]> allEmbeddings = new ArrayList<>();
 
-        // Process in batches
         for (int i = 0; i < texts.size(); i += batchSize) {
             int end = Math.min(i + batchSize, texts.size());
             List<String> batch = texts.subList(i, end);
@@ -86,7 +79,6 @@ public class EmbeddingService {
                 List<float[]> batchEmbeddings = provider.embedBatch(batch);
                 allEmbeddings.addAll(batchEmbeddings);
 
-                // Small delay between batches to respect rate limits
                 if (end < texts.size()) {
                     Thread.sleep(50);
                 }
@@ -100,41 +92,25 @@ public class EmbeddingService {
         return allEmbeddings;
     }
 
-    /**
-     * Get embedding dimension
-     */
     public int getDimension() {
         return provider.getDimension();
     }
 
-    /**
-     * Get cost per 1K tokens
-     */
     public double getCostPer1kTokens() {
         return provider.getCostPer1kTokens();
     }
 
-    /**
-     * Get provider name
-     */
     public String getProviderName() {
         return provider.getProviderName();
     }
 
-    /**
-     * Estimate tokens for text
-     */
     public int estimateTokens(String text) {
         if (text == null || text.isEmpty()) {
             return 1;
         }
-        // Rough estimate: ~4 characters per token
         return Math.max(1, text.length() / 4);
     }
 
-    /**
-     * Convert float array to pgvector format
-     */
     public String vectorToString(float[] vector) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < vector.length; i++) {
@@ -145,9 +121,6 @@ public class EmbeddingService {
         return sb.toString();
     }
 
-    /**
-     * Convert pgvector string to float array
-     */
     public float[] parseVector(String vectorString) {
         if (vectorString == null || vectorString.isBlank()) {
             return new float[0];

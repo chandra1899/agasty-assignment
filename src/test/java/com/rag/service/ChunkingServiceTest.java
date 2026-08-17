@@ -22,7 +22,6 @@ class ChunkingServiceTest {
 
     @BeforeEach
     void setUp() {
-        // ChunkingService is auto-configured by Spring
     }
 
     @Test
@@ -57,7 +56,6 @@ class ChunkingServiceTest {
         assertFalse(chunks.isEmpty());
         assertTrue(chunks.size() >= 1);
 
-        // Verify chunks are not empty
         for (ChunkingService.Chunk chunk : chunks) {
             assertFalse(chunk.text.isBlank());
             assertNotNull(chunk.index);
@@ -86,7 +84,6 @@ class ChunkingServiceTest {
 
         List<ChunkingService.Chunk> chunks = chunkingService.chunkText(text, pages);
 
-        // Verify chunk indices are sequential
         for (int i = 0; i < chunks.size(); i++) {
             assertEquals(i, chunks.get(i).index);
         }
@@ -103,9 +100,8 @@ class ChunkingServiceTest {
 
         for (ChunkingService.Chunk chunk : chunks) {
             assertTrue(chunk.tokenCount > 0);
-            // Rough check: tokens should be roughly text.length / 4
             int estimatedTokens = chunk.text.length() / 4;
-            assertTrue(chunk.tokenCount <= estimatedTokens + 5); // Allow small variance
+            assertTrue(chunk.tokenCount <= estimatedTokens + 5);
         }
     }
 
@@ -124,7 +120,6 @@ class ChunkingServiceTest {
 
         assertTrue(chunks.size() > 1, "Large text should be split into multiple chunks");
 
-        // Verify no overlap in content (except where designed)
         for (ChunkingService.Chunk chunk : chunks) {
             assertFalse(chunk.text.isBlank());
         }

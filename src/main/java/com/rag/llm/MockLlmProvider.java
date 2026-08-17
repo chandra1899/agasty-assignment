@@ -12,14 +12,14 @@ public class MockLlmProvider implements LlmProvider {
     private static final Logger logger = LoggerFactory.getLogger(MockLlmProvider.class);
     private static final String PROVIDER_NAME = "Mock (Testing)";
 
-    private final Random random = new Random(42); // Deterministic seed for testing
+    private final Random random = new Random(42);
 
     @Override
     public LlmResponse generateResponse(String prompt, LlmRequest request) {
         long startTime = System.currentTimeMillis();
 
         try {
-            Thread.sleep(100 + random.nextInt(150)); // Simulate latency
+            Thread.sleep(100 + random.nextInt(150));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
@@ -43,7 +43,7 @@ public class MockLlmProvider implements LlmProvider {
 
     @Override
     public boolean isConfigured() {
-        return true; // Mock is always available
+        return true;
     }
 
     private String generateMockResponse(String question) {

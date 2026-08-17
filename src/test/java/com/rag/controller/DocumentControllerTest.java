@@ -48,7 +48,6 @@ class DocumentControllerTest {
 
     @BeforeEach
     void setUp() {
-        // Create a DocumentController with mocked services
         DocumentController controller = new DocumentController(ingestionService, documentService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
@@ -182,7 +181,6 @@ class DocumentControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    // Helper method
     private Document createTestDocument(String id, String title) {
         Document doc = new Document();
         doc.setId(id);
